@@ -19,6 +19,7 @@ limitations under the License.
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <iostream>
 #include <numeric>
 #include <optional>
 #include <utility>
@@ -32,6 +33,7 @@ limitations under the License.
 #include "llvm/Support/Errc.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/ErrorHandling.h"
+#include "llvm/Support/raw_ostream.h"
 #include "mlir/Dialect/Func/IR/FuncOps.h"
 #include "mlir/IR/Block.h"
 #include "mlir/IR/Builders.h"
@@ -2238,13 +2240,37 @@ SmallVector<Tensor> scatterOp(
   SmallVector<Tensor> results;
   for (const auto &input : inputs) results.push_back(input);
 
+  llvm::outs() << "[HET DEBUG] inputs.size(): " << inputs.size() << "\n";
+  llvm::outs() << "[HET DEBUG] inputs[0].shape: " << inputs[0].getShape() << "\n";
+  llvm::outs() << "[HET DEBUG] inputs[0].rank: " << inputs[0].getRank() << "\n";
+  llvm::outs() << "[HET DEBUG] scatterIndices.shape: " << scatterIndices.getShape() << "\n";
+  llvm::outs() << "[HET DEBUG] scatterIndices.rank: " << scatterIndices.getRank() << "\n";
+  llvm::outs() << "[HET DEBUG] updates.size(): " << updates.size() << "\n";
+  llvm::outs() << "[HET DEBUG] updates[0].shape: " << updates[0].getShape() << "\n";
+  llvm::outs() << "[HET DEBUG] updates[0].rank: " << updates[0].getRank() << "\n";
+  llvm::outs() << "[HET DEBUG] updateWindowDims: " << updateWindowDims << "\n";
+  llvm::outs() << "[HET DEBUG] insertedWindowDims: " << insertedWindowDims << "\n";
+  llvm::outs() << "[HET DEBUG] inputBatchingDims: " << inputBatchingDims << "\n";
+  llvm::outs() << "[HET DEBUG] scatterIndicesBatchingDims: " << scatterIndicesBatchingDims << "\n";
+  llvm::outs() << "[HET DEBUG] scatterDimsToOperandDims: " << scatterDimsToOperandDims << "\n";
+  llvm::outs() << "[HET DEBUG] indexVectorDim: " << indexVectorDim << "\n";
+  llvm::outs() << "[HET DEBUG] resultTypes.size(): " << resultTypes.size() << "\n";
+  llvm::outs() << "[HET DEBUG] resultTypes: " << "\n";
+  for (size_t i = 0; i < resultTypes.size(); ++i) {
+    resultTypes[i].print(llvm::outs());
+  }
+  llvm::outs() << "\n";
+
   Axes updateScatterDims;
   for (auto d : updates[0].getAxes())
     if (!llvm::is_contained(updateWindowDims, d))
       updateScatterDims.push_back(d);
+  llvm::outs() << "[HET DEBUG] updateScatterDims: " << updateScatterDims << "\n";
 
   for (auto updateIndexIt = updates[0].index_begin();
        updateIndexIt != updates[0].index_end(); ++updateIndexIt) {
+    // for a 13x4 tensor the updateIndex will be:
+    // (0, 0), (0, 1), (0, 2), (0, 3), (1, 0),...,(1, 3),...,(12, 3)
     auto updateIndex = *updateIndexIt;
     Index updateScatterIndex;
     for (auto d : updateScatterDims)

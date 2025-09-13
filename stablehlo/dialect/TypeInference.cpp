@@ -3217,9 +3217,30 @@ LogicalResult inferRngOp(
 LogicalResult inferScatterOp(std::optional<Location> location,
                              ValueRange inputs, Region& updateComputation,
                              SmallVectorImpl<Type>& inferredReturnTypes) {
+  llvm::outs() << "[HET DEBUG] inferScatterOp ENTERED\n";
   // scatter_c24, scatter_c25
+  // Input types is the operand
   auto inputTypes = llvm::map_to_vector(
       inputs.getTypes(), [](Type t) { return cast<ShapedType>(t); });
+  llvm::outs() << "[HET DEBUG][INFER] inputTypes.size(): " << inputTypes.size() << "\n";
+  for (size_t i = 0; i < inputTypes.size(); ++i) {
+    const auto& input_type = inputTypes[i];
+    llvm::outs() << "[HET DEBUG][INFER] inputType " << i << ": " << input_type << "\n";
+    llvm::outs() << "Element Type: " << input_type.getElementType() << "\n";
+    llvm::outs() << "Rank: " << input_type.getRank() << "\n";
+    llvm::outs() << "Shape: ";
+    const auto shape = input_type.getShape();
+    for (size_t j = 0; j < shape.size(); ++j) {
+      llvm::outs() << shape[j];
+      if (j < shape.size() - 1) {
+        llvm::outs() << "x";
+      }
+    }
+    llvm::outs() << "\n";
+    llvm::outs() << "Num elements: " << input_type.getNumElements() << "\n";
+  }
+  llvm::outs() << "\n\n";
+
   auto accumulatorTypes =
       getAccumulatorTypesOrInputTypes(location, updateComputation, inputTypes);
   for (uint64_t inputIdx = 0; inputIdx < inputs.size(); ++inputIdx) {
@@ -4780,7 +4801,6 @@ LogicalResult verifyScatterOp(
                               "rank-of('scatter_indices')",
                               /*upperBoundInclusive=*/true)))
     return failure();
-
   SmallVector<ShapedType> inputTypes, initValueTypes;
   for (int64_t i = 0; i < static_cast<int64_t>(numOperands); i++) {
     inputTypes.push_back(operandTypes[i]);
